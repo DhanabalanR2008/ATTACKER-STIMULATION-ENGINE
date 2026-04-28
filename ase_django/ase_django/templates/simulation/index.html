@@ -1,0 +1,146 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attacker Simulation Engine</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">⚔️</span>
+      <div>
+        <h1>Attacker Simulation Engine</h1>
+        <p>Defensive Thinking Booster · Cybersecurity Training Platform</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="status-dot" id="backendDot"></span>
+      <span id="backendStatus">Connecting…</span>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- LEFT: Config -->
+  <section class="panel config-panel">
+    <h2 class="panel-title">⚙️ Attack Configuration</h2>
+
+    <div class="field-group">
+      <label>Attack Type</label>
+      <div class="attack-cards">
+        <div class="attack-card active" data-type="phishing" onclick="selectAttack(this)">
+          <span class="card-icon">🎣</span><span class="card-label">Phishing</span><span class="card-sub">Social Engineering</span>
+        </div>
+        <div class="attack-card" data-type="brute_force" onclick="selectAttack(this)">
+          <span class="card-icon">💥</span><span class="card-label">Brute Force</span><span class="card-sub">Credential Attack</span>
+        </div>
+        <div class="attack-card" data-type="ddos" onclick="selectAttack(this)">
+          <span class="card-icon">🌊</span><span class="card-label">DDoS</span><span class="card-sub">Volumetric Attack</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="targetInput">Target System</label>
+      <input type="text" id="targetInput" value="corp-webserver.local" placeholder="e.g. corp-webserver.local" />
+      <div class="quick-targets">
+        <button class="qt-btn" onclick="setTarget('corp-webserver.local')">Web Server</button>
+        <button class="qt-btn" onclick="setTarget('mail.company.com')">Mail Server</button>
+        <button class="qt-btn" onclick="setTarget('auth.internal.net')">Auth Service</button>
+        <button class="qt-btn" onclick="setTarget('192.168.1.1')">Gateway</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Attack Intensity <span class="label-value" id="intensityVal">5</span>/10</label>
+      <input type="range" id="intensitySlider" min="1" max="10" value="5"
+             oninput="document.getElementById('intensityVal').textContent=this.value" class="slider" />
+      <div class="slider-labels"><span>Low</span><span>Medium</span><span>High</span></div>
+    </div>
+
+    <div class="field-group">
+      <label>Duration <span class="label-value" id="durationVal">30</span>s</label>
+      <input type="range" id="durationSlider" min="10" max="120" step="10" value="30"
+             oninput="document.getElementById('durationVal').textContent=this.value" class="slider" />
+      <div class="slider-labels"><span>10s</span><span>60s</span><span>120s</span></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="startBtn" onclick="startSimulation()">▶ Launch Simulation</button>
+      <button class="btn btn-danger"  id="stopBtn"  onclick="stopSimulation()" disabled>⏹ Stop</button>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap" style="display:none">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <span id="progressLabel">0%</span>
+    </div>
+  </section>
+
+  <!-- CENTER: Live Feed -->
+  <section class="panel log-panel">
+    <div class="panel-title-row">
+      <h2 class="panel-title">📡 Real-Time Feed</h2>
+      <button class="clear-btn" onclick="clearLogs()">Clear</button>
+    </div>
+
+    <div class="metric-pills" id="metricPills">
+      <div class="pill" id="pillA"><span class="pill-label">—</span><span class="pill-key">Primary Metric</span></div>
+      <div class="pill" id="pillB"><span class="pill-label">—</span><span class="pill-key">Secondary</span></div>
+      <div class="pill" id="pillC"><span class="pill-label">—</span><span class="pill-key">CPU</span></div>
+      <div class="pill" id="pillD"><span class="pill-label">—</span><span class="pill-key">Memory</span></div>
+    </div>
+
+    <div class="terminal" id="terminal">
+      <div class="terminal-placeholder">
+        <span>⌛</span>
+        <p>Awaiting simulation launch…</p>
+        <p class="sub">Configure attack parameters and press Launch</p>
+      </div>
+    </div>
+
+    <div class="alerts-section">
+      <h3>🛡️ Defensive Alerts</h3>
+      <div class="alert-list" id="alertList"><p class="no-alerts">No alerts yet</p></div>
+    </div>
+  </section>
+
+  <!-- RIGHT: Charts & Results -->
+  <section class="panel results-panel">
+    <h2 class="panel-title">📊 Analytics & Results</h2>
+
+    <div class="chart-tabs">
+      <button class="tab active" onclick="switchChart('line', this)">Timeline</button>
+      <button class="tab" onclick="switchChart('bar', this)">Attack Summary</button>
+      <button class="tab" onclick="switchChart('doughnut', this)">Risk Score</button>
+    </div>
+
+    <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+
+    <div class="mini-charts">
+      <div class="mini-chart-wrap"><p class="mini-label">CPU %</p><canvas id="cpuChart" height="60"></canvas></div>
+      <div class="mini-chart-wrap"><p class="mini-label">Memory %</p><canvas id="memChart" height="60"></canvas></div>
+    </div>
+
+    <div class="result-card" id="resultCard" style="display:none">
+      <h3 class="result-title">🔍 Simulation Report</h3>
+      <div id="resultContent"></div>
+    </div>
+
+    <div class="sessions-wrap">
+      <h3>📋 Session History</h3>
+      <div id="sessionHistory"><p class="no-alerts">No sessions yet</p></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
